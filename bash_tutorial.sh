@@ -92,3 +92,34 @@ explain_failure() {                                        # Turn a command's er
         *) echo "Tip: compare your command with the explanation or ask for a hint." ;;   # Anything else
     esac                                                   # End of case
 }                                                          # End of function
+
+# ---------------- Directory and example files ----------------
+
+setup_directory() {                                        # Create and enter the practice directory
+    local name                                             # Directory name
+    while true; do                                         # Repeat until successful
+        ask "Enter a name for your practice directory: "   # Prompt the learner
+        name=$answer                                       # Store the name
+        if [[ -z $name || $name == "." || $name == ".." || $name == */* || $name == -* ]]; then   # Unsafe names
+            error "Use a simple name (no '/', not starting with '-', not blank)."   # Explain
+        elif [[ -e $name && ! -d $name ]]; then            # A file has this name
+            error "A file called '$name' already exists."  # Explain
+        elif [[ -d $name && ! -f $name/.bash_tutorial && -n $(ls -A -- "$name" 2>/dev/null) ]]; then   # Someone's data
+            error "'$name' holds other files. Choose a new or empty directory."   # Protect it
+        elif mkdir -p -- "$name" &>/dev/null && cd -- "$name" &>/dev/null; then   # Silently create and enter
+            break                                          # Done
+        else                                               # Something went wrong
+            error "Could not create or open '$name'."      # Explain
+        fi                                                 # End of checks
+    done                                                   # End of loop
+}                                                          # End of function
+
+create_examples() {                                        # Create any missing starting files
+    {                                                      # Group so output can be hidden
+        mkdir -p dir1 dir2                                 # Two subdirectories
+        [[ -e file1.txt ]] || : > file1.txt                # Empty file, kept if already there
+        [[ -e file2.txt ]] || printf '%s\n' lion elephant giraffe zebra monkey tiger rabbit cat dog horse > file2.txt   # 10 animals
+        [[ -e dir2/file3.txt ]] || printf '%s\n' maize cassava banana coffee sorghum millet bamboo mango aloe cotton > dir2/file3.txt   # 10 plants
+        touch .bash_tutorial                               # Hidden marker for a BashLab folder
+    } &>/dev/null                                          # Show nothing to the learner
+}                                                          # End of function
