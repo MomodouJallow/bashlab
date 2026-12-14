@@ -22,3 +22,73 @@ if [[ -t 1 ]]; then                                        # Use colour only on 
 else                                                       # Output is redirected
     green="" red="" bold="" reset=""                       # Use plain text
 fi                                                         # End of colour setup
+
+# ---------------- Screen helpers ----------------
+
+line() {                                                   # Draw a divider
+    echo "------------------------------------------------------------"   # Print dashes
+}                                                          # End of function
+
+good() {                                                   # Show a success message
+    echo "${green}[OK] $1${reset}"                         # Print it in green
+}                                                          # End of function
+
+error() {                                                  # Show an error message
+    echo "${red}ERROR: $1 Please try again.${reset}"       # Print it in red
+}                                                          # End of function
+
+ask() {                                                    # Read a line typed by the learner
+    if ! read -e -r -p "$1" answer; then                   # Show prompt $1 and read into 'answer'
+        echo                                               # New line after Ctrl+D
+        finish                                             # Leave cleanly
+    fi                                                     # End of check
+}                                                          # End of function
+
+welcome() {                                                # Show the welcome screen
+    [[ -t 1 ]] && clear                                    # Clear the screen on a real terminal
+    echo "${bold}============================================================"   # Top border
+    echo "                        B a s h L a b"           # Application name
+    echo "     An Interactive Linux Command-Line Learning Environment"   # Subtitle
+    echo "============================================================${reset}"   # Bottom border
+    echo "  4 modules | 18 commands | guided and practical exercises"   # What is inside
+    echo "  Type q at the main menu to quit. Your files are always kept."   # How to leave
+    line                                                   # Draw a divider
+}                                                          # End of function
+
+progress() {                                               # Show the progress summary
+    local i cmd g p                                        # Loop variables and marks
+    line                                                   # Draw a divider
+    echo "${bold}PROGRESS SUMMARY${reset}"                 # Heading
+    for i in "${!modules[@]}"; do                          # Go through each module
+        echo "${modules[i]}"                               # Module title
+        for cmd in ${module_commands[i]}; do               # Go through its commands
+            g="-" p="-"                                    # Assume not completed
+            [[ -n ${guided_done[$cmd]} ]] && g="done"      # Mark guided completion
+            [[ -n ${practical_done[$cmd]} ]] && p="done"   # Mark practical completion
+            printf '   %-7s guided: %-5s practical: %s\n' "$cmd" "$g" "$p"   # Print one row
+        done                                               # End of commands
+    done                                                   # End of modules
+    echo "Guided lessons    : ${#guided_done[@]}/$total"   # Guided total
+    echo "Practical tasks   : ${#practical_done[@]}/$total"   # Practical total
+    echo "Attempts to retry : $failures"                   # Mistakes made
+    echo "Overall progress  : $(( (${#guided_done[@]} + ${#practical_done[@]}) * 100 / (2 * total) ))%"   # Percentage
+}                                                          # End of function
+
+finish() {                                                 # Clean exit
+    progress                                               # Show the final summary
+    line                                                   # Draw a divider
+    echo "Thank you for using BashLab."                    # Farewell
+    [[ -f .bash_tutorial ]] && echo "All your practice files are preserved in: $PWD"   # Where the work is
+    exit 0                                                 # End the program
+}                                                          # End of function
+
+explain_failure() {                                        # Turn a command's error into advice
+    case $1 in                                             # Inspect the error text
+        *"No such file"*) echo "Tip: check the file or directory name; ls shows what exists." ;;   # Missing item
+        *"Permission denied"*) echo "Tip: you lack permission; inspect it with ls -l." ;;   # Access problem
+        *"invalid option"* | *"unrecognized option"*) echo "Tip: that option does not exist; check its spelling." ;;   # Bad option
+        *"File exists"*) echo "Tip: something with that name already exists." ;;   # Name clash
+        *"missing"*) echo "Tip: the command needs more arguments." ;;   # Too few arguments
+        *) echo "Tip: compare your command with the explanation or ask for a hint." ;;   # Anything else
+    esac                                                   # End of case
+}                                                          # End of function
