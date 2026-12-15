@@ -237,3 +237,56 @@ load_lesson() {                                            # Define a function t
             run2='umask -S' ;;                             # Example 2
     esac                                                   # End of the case statement
 }                                                          # End of the function
+# ---------------- Guided exercises ----------------
+
+guided_step() {                                            # Run one guided exercise
+    local number=$1 explanation=$2 expected=$3 words typed output   # Arguments and variables
+    line                                                   # Draw a divider
+    echo "${bold}Guided exercise $number of 2:${reset} $explanation"   # Explain the command
+    echo "Type this command:  $expected"                   # Show what to type
+    echo "(skip = next step, back = command menu)"         # Shortcuts
+    while true; do                                         # Repeat until handled
+        ask "bashlab:${PWD##*/}\$ "                        # Shell-like prompt
+        read -r -a words <<< "$answer"                     # Split into words
+        typed="${words[*]}"                                # Tidy the spacing
+        case $typed in                                     # Decide what to do
+            back) return 2 ;;                              # Leave the lesson
+            skip) return 1 ;;                              # Skip, so not completed
+            "$expected")                                   # Correct command typed
+                if output=$(eval "$typed" 2>&1); then      # Run in a subshell and capture output
+                    echo "Output:"                         # Label the result
+                    [[ -n $output ]] && echo "$output"     # Show it if there is any
+                    good "The command succeeded."          # Immediate praise
+                    return 0                               # Step completed
+                fi                                         # Otherwise it failed
+                ((failures++))                             # Record the failure
+                echo "$output"                             # Show the real error message
+                error "The command failed."                # Immediate feedback
+                explain_failure "$output" ;;               # Give advice
+            "${expected%% *}" | "${expected%% *} "*)       # Right command, wrong details
+                ((failures++))                             # Record the mistake
+                error "Right command, but check the options, spaces and quotes." ;;   # Feedback
+            *)                                             # Wrong command
+                ((failures++))                             # Record the mistake
+                error "This exercise uses '${expected%% *}'." ;;   # Feedback
+        esac                                               # End of case
+    done                                                   # End of loop
+}                                                          # End of function
+
+teach() {                                                  # Teach one command
+    local result first second                              # Exit codes of the two steps
+    load_lesson "$1"                                       # Load text and examples
+    line                                                   # Draw a divider
+    echo "${bold}LESSON: $1${reset} - $about"              # Introduce the command
+    guided_step 1 "$why1" "$run1"                          # First exercise
+    first=$?                                               # Remember how it ended
+    (( first == 2 )) && return                             # Learner chose back
+    guided_step 2 "$why2" "$run2"                          # Second exercise
+    second=$?                                              # Remember how it ended
+    (( second == 2 )) && return                            # Learner chose back
+    if (( first == 0 && second == 0 )); then               # Both completed
+        guided_done[$1]=1                                  # Record progress
+        good "Lesson '$1' completed."                      # Tell the learner
+    fi                                                     # End of check
+    ask "Press Enter to continue..."                       # Pause
+}                                                          # End of function
