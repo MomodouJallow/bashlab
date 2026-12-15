@@ -290,3 +290,120 @@ teach() {                                                  # Teach one command
     fi                                                     # End of check
     ask "Press Enter to continue..."                       # Pause
 }                                                          # End of function
+# ---------------- Practical exercises ----------------
+
+load_task() {                                              # Load a challenge: task, model answer, state check
+    check=""                                               # Empty means compare the printed output
+    case $1 in                                             # Choose by command
+        pwd) task="Print the physical path of the current directory."; solution='pwd -P' ;;   # pwd task
+        ls) task="List everything here, including hidden names and the . and .. entries."; solution='ls -a' ;;   # ls task
+        cd) task="Move into the directory dir2."; solution='cd dir2'; check='pwd' ;;   # cd task
+        find) task="Search from here (.) for items named file3.txt."; solution='find . -name file3.txt' ;;   # find task
+        mkdir) task="Create results/week1 using one command."; solution='mkdir -p results/week1'; check='find . -type d | sort' ;;   # mkdir task
+        touch) task="Create an empty file called data.txt."; solution='touch data.txt'; check='ls -A; cat data.txt' ;;   # touch task
+        cp) task="Copy file2.txt to a new file called backup.txt."; solution='cp file2.txt backup.txt'; check='ls -A; cat backup.txt' ;;   # cp task
+        mv) task="Rename file1.txt to renamed.txt."; solution='mv file1.txt renamed.txt'; check='ls -A' ;;   # mv task
+        rm) task="Delete the directory dir2 and everything inside it."; solution='rm -r dir2'; check='ls -A' ;;   # rm task
+        grep) task="Count the lines of file2.txt that contain the letter e."; solution='grep -c e file2.txt' ;;   # grep task
+        sed) task="Print only line 5 of file2.txt."; solution="sed -n '5p' file2.txt" ;;   # sed task
+        awk) task="Print each line of file2.txt after its line number and one space."; solution="awk '{print NR, \$0}' file2.txt" ;;   # awk task
+        cut) task="Show the first four characters of each line of file2.txt."; solution='cut -c 1-4 file2.txt' ;;   # cut task
+        tr) task="Show file2.txt with every letter a changed to A."; solution='tr a A < file2.txt' ;;   # tr task
+        chmod) task="Let the owner read and write file1.txt, and give nobody else any access."; solution='chmod 600 file1.txt'; check='stat -c %a file1.txt' ;;   # chmod task
+        chown) task="Set the owner of file1.txt to user ID $(id -u) and report what happened."; solution="chown -v $(id -u) file1.txt" ;;   # chown task
+        stat) task="Show only the permission number, a space, then the name of file2.txt."; solution="stat -c '%a %n' file2.txt" ;;   # stat task
+        umask) task="Set the mask to remove all access for group and others from new items."; solution='umask 077'; check='umask' ;;   # umask task
+    esac                                                   # End of case
+}                                                          # End of function
+
+is_safe() {                                                # Block commands that could do harm
+    local cmd=$1 text=$2 quote="" c i word words           # Required command, input and scanner variables
+    [[ $cmd == tr ]] && text=${text%< file2.txt}           # Allow the one redirection tr needs
+    for (( i = 0; i < ${#text}; i++ )); do                 # Examine each character
+        c=${text:i:1}                                      # Current character
+        if [[ -n $quote ]]; then                           # Inside quotes
+            if [[ $c == "$quote" ]]; then                  # Closing quote
+                quote=""                                   # Leave quoted text
+            elif [[ $quote == '"' && '$`\' == *"$c"* ]]; then   # Expansion inside double quotes
+                return 1                                   # Unsafe
+            fi                                             # End of quoted checks
+        elif [[ $c == "'" || $c == '"' ]]; then            # Opening quote
+            quote=$c                                       # Remember which quote
+        elif [[ ';&|<>(){}$`\~' == *"$c"* ]]; then         # Unquoted shell operator
+            return 1                                       # Unsafe
+        fi                                                 # End of character checks
+    done                                                   # End of scan
+    [[ -z $quote ]] || return 1                            # Quotes must be closed
+    case $cmd in                                           # Extra rules for powerful commands
+        find) [[ $text != *-exec* && $text != *-ok* && $text != *-delete* && $text != *-fp* && $text != *-fls* ]] ;;   # No actions that change things
+        awk) [[ $text != *system* && $text != *'|'* && $text != *'>'* && $text != *-f* ]] ;;   # No programs or file writing
+        mkdir | touch | cp | mv | rm | chmod | chown)      # Commands that change files
+            read -r -a words <<< "${text//[\"\']/}"        # Split with quotes removed
+            for word in "${words[@]}"; do                  # Check each argument
+                [[ $word != /* && $word != *..* && $word != *=/* && $word != -t* ]] || return 1   # Stay in the folder
+            done ;;                                        # End of argument checks
+    esac                                                   # Status of the last test is returned
+}                                                          # End of function
+
+fresh_workspace() {                                        # Build a clean folder for one task
+    [[ -d $1 ]] && chmod -R u+rwX "$1"                     # Make sure old contents can be removed
+    rm -rf -- "$1"                                         # Remove only this task's old workspace
+    mkdir -p "$1" && ( cd "$1" && create_examples && touch .hidden )   # Add the starting files
+}                                                          # End of function
+
+attempt() {                                                # Run command $2 inside folder $1
+    (                                                      # Subshell keeps BashLab where it is
+        cd "$1" || exit 1                                  # Enter the task folder
+        sed() { command sed --sandbox "$@"; }              # Stop sed running programs or writing files
+        eval "$2" 2>&1                                     # Run the command
+        status=$?                                          # Remember success or failure
+        if [[ -n $check ]]; then                           # Some tasks check the resulting state
+            echo "@@STATE@@"                               # Separator
+            eval "$check" 2>&1                             # Describe the state
+        fi                                                 # End of check
+        exit $status                                       # Report the command's status
+    )                                                      # End of subshell
+}                                                          # End of function
+
+practical_task() {                                         # Let the learner solve one task
+    local cmd=$1 space="exercises/$1" words typed expected result shown status   # Variables
+    load_task "$cmd"                                       # Load the challenge
+    line                                                   # Draw a divider
+    echo "${bold}CHALLENGE ($cmd):${reset} $task"          # Present the task
+    echo "(hint, solution, skip, back)"                    # Available words
+    while true; do                                         # Repeat until solved or left
+        fresh_workspace "$space"                           # Prepare for the model answer
+        expected=$(attempt "$space" "$solution")           # Work out the correct result
+        fresh_workspace "$space"                           # Prepare for the learner
+        ask "bashlab:$space\$ "                            # Prompt for a command
+        read -r -a words <<< "$answer"                     # Split into words
+        typed="${words[*]}"                                # Tidy the spacing
+        case $typed in                                     # Handle special words first
+            back) return 2 ;;                              # Leave practical mode
+            skip) return 1 ;;                              # Next task
+            hint) echo "Hint: use '$cmd'; the model answer has ${#solution} characters."; continue ;;   # Small clue
+            solution) echo "Model answer: $solution (type skip to move on, or try it)"; continue ;;   # Reveal
+        esac                                               # End of special words
+        if [[ ${words[0]} != "$cmd" ]]; then               # Wrong command
+            error "Solve this task with '$cmd'."           # Feedback
+        elif ! is_safe "$cmd" "$typed"; then               # Risky input
+            error "That uses symbols or paths not allowed in practice mode."   # Feedback
+        else                                               # Safe to run
+            result=$(attempt "$space" "$typed")            # Run it
+            status=$?                                      # Keep its status
+            shown=${result%%@@STATE@@*}                    # Output printed by the command
+            [[ -n $shown ]] && echo "$shown"               # Show that output
+            if (( status != 0 )); then                     # Command failed
+                error "The command failed (exit status $status)."   # Immediate feedback
+                explain_failure "$shown"                   # Give advice
+            elif [[ -n $check && ${result#*@@STATE@@} == "${expected#*@@STATE@@}" || -z $check && $result == "$expected" ]]; then   # Correct result
+                good "Correct! You solved it."             # Praise
+                practical_done[$cmd]=1                     # Record progress
+                return 0                                   # Task finished
+            else                                           # Ran, but wrong result
+                error "It ran, but the result is not what the task asks."   # Feedback
+            fi                                             # End of result checks
+        fi                                                 # End of input checks
+        ((failures++))                                     # Count the unsuccessful attempt
+    done                                                   # End of loop
+}                                                          # End of function
