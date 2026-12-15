@@ -123,3 +123,117 @@ create_examples() {                                        # Create any missing 
         touch .bash_tutorial                               # Hidden marker for a BashLab folder
     } &>/dev/null                                          # Show nothing to the learner
 }                                                          # End of function
+# ---------------- Lesson content ----------------
+
+load_lesson() {                                            # Define a function that loads one command's lesson
+    case $1 in                                             # Choose the lesson by command name
+        pwd)                                               # Lesson for pwd
+            about="pwd tells you which directory you are standing in."   # Summary
+            why1="Show the full path, starting from the root (/)."   # Explanation 1
+            run1='pwd'                                     # Example 1
+            why2="The -P option shows the real location, resolving any shortcuts (symbolic links)."   # Explanation 2
+            run2='pwd -P' ;;                               # Example 2
+        ls)                                                # Lesson for ls
+            about="ls shows what is inside a directory."   # Summary
+            why1="List the names of the items in your practice directory."   # Explanation 1
+            run1='ls'                                      # Example 1
+            why2="The -l option gives one item per line with permissions, owner, size and date."   # Explanation 2
+            run2='ls -l' ;;                                # Example 2
+        cd)                                                # Lesson for cd
+            about="cd moves you to another directory. In this tutorial you return here after each example."   # Summary
+            why1="Move into dir2, then (&& means 'if that worked') print where you are."   # Explanation 1
+            run1='cd dir2 && pwd'                          # Example 1
+            why2="The -P option follows the real physical path while moving into dir1."   # Explanation 2
+            run2='cd -P dir1 && pwd' ;;                    # Example 2
+        find)                                              # Lesson for find
+            about="find searches a directory and everything below it."   # Summary
+            why1="Search from here (.) for names ending in .txt; * stands for any characters."   # Explanation 1
+            run1='find . -name "*.txt"'                    # Example 1
+            why2="The -type d option keeps only directories."   # Explanation 2
+            run2='find . -type d' ;;                       # Example 2
+        mkdir)                                             # Lesson for mkdir
+            about="mkdir makes new directories."           # Summary
+            why1="Make 'projects'. The -p option avoids an error if it already exists."   # Explanation 1
+            run1='mkdir -p projects'                       # Example 1
+            why2="Make a folder inside a folder; -v reports each one that gets created."   # Explanation 2
+            run2='mkdir -p -v school/biology' ;;           # Example 2
+        touch)                                             # Lesson for touch
+            about="touch creates an empty file, or refreshes the time stamp of an existing one."   # Summary
+            why1="Create notes.txt and then list the directory to see it."   # Explanation 1
+            run1='touch notes.txt && ls'                   # Example 1
+            why2="With -c, touch will NOT create a missing file, so ghost.txt will not appear."   # Explanation 2
+            run2='touch -c ghost.txt && ls' ;;             # Example 2
+        cp)                                                # Lesson for cp
+            about="cp copies files and directories: cp SOURCE DESTINATION."   # Summary
+            why1="Copy the animal list to a new file and display the copy with cat."   # Explanation 1
+            run1='cp file2.txt animals_copy.txt && cat animals_copy.txt'   # Example 1
+            why2="The -r option copies a whole directory; -v reports what was copied."   # Explanation 2
+            run2='cp -r -v dir2 backup' ;;                 # Example 2
+        mv)                                                # Lesson for mv
+            about="mv moves or renames items. The original name disappears."   # Summary
+            why1="Make draft.txt, rename it to final.txt, then list the directory."   # Explanation 1
+            run1='touch draft.txt && mv draft.txt final.txt && ls'   # Example 1
+            why2="Make memo.txt and move it into dir1; -v reports the move."   # Explanation 2
+            run2='touch memo.txt && mv -v memo.txt dir1/' ;;   # Example 2
+        rm)                                                # Lesson for rm
+            about="rm deletes permanently (there is no recycle bin), so check names carefully."   # Summary
+            why1="Make a throwaway file and delete it; -v reports the deletion."   # Explanation 1
+            run1='touch junk.txt && rm -v junk.txt'        # Example 1
+            why2="Make a throwaway directory; the -r option deletes it and its contents."   # Explanation 2
+            run2='mkdir -p trash && rm -r -v trash' ;;     # Example 2
+        grep)                                              # Lesson for grep
+            about="grep prints the lines that contain a pattern."   # Summary
+            why1="Show the animals whose names contain 'ra'."   # Explanation 1
+            run1='grep "ra" file2.txt'                     # Example 1
+            why2="Find names containing 'o'; -n adds the line number."   # Explanation 2
+            run2='grep -n "o" file2.txt' ;;                # Example 2
+        sed)                                               # Lesson for sed
+            about="sed edits text as it streams past; the file itself stays unchanged here."   # Summary
+            why1="Substitute (s) the word cat with leopard."   # Explanation 1
+            run1="sed 's/cat/leopard/' file2.txt"          # Example 1
+            why2="The -n option stops automatic printing, so only lines 1 to 3 (p) appear."   # Explanation 2
+            run2="sed -n '1,3p' file2.txt" ;;              # Example 2
+        awk)                                               # Lesson for awk
+            about="awk processes text line by line and column by column."   # Summary
+            why1="Print the line number (NR) followed by the first column (\$1)."   # Explanation 1
+            run1="awk '{print NR, \$1}' file2.txt"         # Example 1
+            why2="The -v option sets a variable; show only names longer than 5 letters."   # Explanation 2
+            run2="awk -v min=5 'length(\$0) > min' file2.txt" ;;   # Example 2
+        cut)                                               # Lesson for cut
+            about="cut slices out parts of every line."    # Summary
+            why1="The -c option picks characters: here the first three of each name."   # Explanation 1
+            run1='cut -c 1-3 file2.txt'                    # Example 1
+            why2="-d sets the separator and -f the field; the pipe (|) feeds echo's text into cut."   # Explanation 2
+            run2="echo 'maize,beans,rice' | cut -d ',' -f 2" ;;   # Example 2
+        tr)                                                # Lesson for tr
+            about="tr translates or deletes single characters."   # Summary
+            why1="Turn lowercase into capitals; < sends the file into tr."   # Explanation 1
+            run1="tr 'a-z' 'A-Z' < file2.txt"              # Example 1
+            why2="The -d option deletes the listed characters, here the vowels."   # Explanation 2
+            run2="tr -d 'aeiou' < file2.txt" ;;            # Example 2
+        chmod)                                             # Lesson for chmod
+            about="chmod sets who may read (r=4), write (w=2) and execute (x=1) a file."   # Summary
+            why1="Give the owner (u) permission to execute file1.txt, then check it."   # Explanation 1
+            run1='chmod u+x file1.txt && ls -l file1.txt'  # Example 1
+            why2="640 means owner read+write, group read, others nothing; -v reports the change."   # Explanation 2
+            run2='chmod -v 640 file2.txt' ;;               # Example 2
+        chown)                                             # Lesson for chown
+            about="chown sets a file's owner. Giving files to someone else needs administrator rights."   # Summary
+            why1="Set yourself as owner; \$(whoami) is replaced by your username."   # Explanation 1
+            run1='chown "$(whoami)" file1.txt && ls -l file1.txt'   # Example 1
+            why2="Set owner and group by ID number (user:group); -v reports the result."   # Explanation 2
+            run2='chown -v "$(id -u):$(id -g)" file2.txt' ;;   # Example 2
+        stat)                                              # Lesson for stat
+            about="stat shows detailed information about a file, including permissions."   # Summary
+            why1="Display all the details of file2.txt."   # Explanation 1
+            run1='stat file2.txt'                          # Example 1
+            why2="The -c option picks a format: %A letters, %a numbers, %n name."   # Explanation 2
+            run2='stat -c "%A %a %n" file2.txt' ;;         # Example 2
+        umask)                                             # Lesson for umask
+            about="umask controls which permissions are withheld from newly created files."   # Summary
+            why1="Show the current mask as a number."      # Explanation 1
+            run1='umask'                                   # Example 1
+            why2="The -S option shows the permissions new items may receive, in letters."   # Explanation 2
+            run2='umask -S' ;;                             # Example 2
+    esac                                                   # End of the case statement
+}                                                          # End of the function
