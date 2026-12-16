@@ -407,3 +407,60 @@ practical_task() {                                         # Let the learner sol
         ((failures++))                                     # Count the unsuccessful attempt
     done                                                   # End of loop
 }                                                          # End of function
+
+# ---------------- Menus ----------------
+
+module_menu() {                                            # Command menu for module number $1
+    local index=$1 i cmd mark commands                     # Variables
+    read -r -a commands <<< "${module_commands[index]}"    # Commands in this module
+    while true; do                                         # Show until back
+        line                                               # Draw a divider
+        echo "${bold}MODULE $((index + 1)): ${modules[index]}${reset}"   # Title
+        (( index == 0 )) && echo "Paths starting with / are absolute; others start from where you are."   # Topic note
+        for i in "${!commands[@]}"; do                     # List the commands
+            mark=""                                        # No mark by default
+            [[ -n ${guided_done[${commands[i]}]} ]] && mark="[completed - choose to revisit]"   # Completed mark
+            echo "  $((i + 1))) ${commands[i]} $mark"      # Numbered choice
+        done                                               # End of list
+        echo "  p) Practical exercise mode"                # Practice choice
+        echo "  b) Back to main menu"                      # Back choice
+        ask "Your choice: "                                # Read choice
+        if [[ $answer == "b" ]]; then                      # Back
+            return                                         # Leave the module
+        elif [[ $answer == "p" ]]; then                    # Practical mode
+            for cmd in "${commands[@]}"; do                # One task per command
+                practical_task "$cmd"                      # Run the task
+                (( $? == 2 )) && break                     # Stop if learner chose back
+            done                                           # End of tasks
+        elif [[ $answer =~ ^[1-9]$ ]] && (( answer <= ${#commands[@]} )); then   # Valid number
+            teach "${commands[answer - 1]}"                # Open the lesson
+        else                                               # Invalid
+            error "'$answer' is not a valid choice."       # Feedback
+        fi                                                 # End of choice
+    done                                                   # End of loop
+}                                                          # End of function
+
+main_menu() {                                              # Top-level menu
+    local i celebrated=""                                  # Counter and completion flag
+    while true; do                                         # Show until quit
+        line                                               # Draw a divider
+        echo "${bold}MAIN MENU${reset} - choose a module"  # Heading
+        for i in "${!modules[@]}"; do                      # List modules
+            echo "  $((i + 1))) ${modules[i]}"             # Numbered module
+        done                                               # End of list
+        echo "  s) Progress summary"                       # Summary choice
+        echo "  q) Quit"                                   # Exit choice
+        ask "Your choice: "                                # Read choice
+        case $answer in                                    # Act on it
+            [1-4]) module_menu $((answer - 1)) ;;          # Open a module
+            s) progress ;;                                 # Show progress
+            q) finish ;;                                   # Clean exit
+            *) error "'$answer' is not a valid choice." ;; # Feedback
+        esac                                               # End of case
+        if [[ -z $celebrated ]] && (( ${#guided_done[@]} == total && ${#practical_done[@]} == total )); then   # All finished
+            progress                                       # Show the summary
+            good "You finished BashLab! You can revisit any lesson."   # Congratulate
+            celebrated=yes                                 # Show this only once
+        fi                                                 # End of check
+    done                                                   # End of loop
+}                                                          # End of function
