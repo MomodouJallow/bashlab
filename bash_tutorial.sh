@@ -464,3 +464,11 @@ main_menu() {                                              # Top-level menu
         fi                                                 # End of check
     done                                                   # End of loop
 }                                                          # End of function
+# ---------------- Main program ----------------
+
+welcome                                                    # Welcome screen
+trap 'echo; finish' INT                                    # Ctrl+C also exits cleanly
+setup_directory                                            # Create and enter the practice folder
+create_examples                                            # Silently create the example files
+echo "You are now working in: $PWD"                        # Confirm location
+main_menu                                                  # Start learning
